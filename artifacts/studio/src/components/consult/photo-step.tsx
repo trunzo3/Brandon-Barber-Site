@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { SelfieCamera } from './selfie-camera';
+import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
-import { Camera, ImageUp, X } from 'lucide-react';
+import { Camera, ImageUp } from 'lucide-react';
 import { ErrorNote } from '@/components/studio-ui';
-import { captureFrame, compressPhoto, photoFromPath } from '@/lib/image';
+import { compressPhoto, photoFromPath } from '@/lib/image';
 import { errorMessage } from '@/lib/errors';
 import { samplePath } from '@/lib/samples';
 
@@ -15,40 +16,9 @@ interface PhotoStepProps {
 
 export function PhotoStep({ photo, onPhoto, onContinue, onFile }: PhotoStepProps) {
   const [camera, setCamera] = useState(false);
-  const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const video = useRef<HTMLVideoElement>(null);
   const upload = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!camera) return;
-    let stream: MediaStream | null = null;
-    let live = true;
-    setReady(false);
-    const start = async () => {
-      try {
-        if (!navigator.mediaDevices?.getUserMedia) throw new Error('unavailable');
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 } }, audio: false });
-        if (!live || !video.current) {
-          stream.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        video.current.srcObject = stream;
-        await video.current.play();
-        if (live) setReady(true);
-      } catch {
-        if (!live) return;
-        setCamera(false);
-        setProblem('The camera did not open. Allow camera access in your browser, or upload a photo instead.');
-      }
-    };
-    void start();
-    return () => {
-      live = false;
-      stream?.getTracks().forEach((track) => track.stop());
-    };
-  }, [camera]);
 
   const accept = async (load: () => Promise<string>) => {
     setBusy(true);
@@ -67,12 +37,6 @@ export function PhotoStep({ photo, onPhoto, onContinue, onFile }: PhotoStepProps
     event.target.value = '';
     if (file) void accept(() => compressPhoto(file));
   };
-  const takePhoto = () => {
-    if (!video.current) return;
-    const element = video.current;
-    void accept(async () => captureFrame(element));
-  };
-
   return (
     <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-16">
       <div className="md:order-2">
@@ -82,20 +46,14 @@ export function PhotoStep({ photo, onPhoto, onContinue, onFile }: PhotoStepProps
         </p>
 
         <div className="mt-7 flex flex-wrap gap-3">
-          {camera ? (
-            <>
-              <button type="button" className="btn btn-cape" disabled={!ready || busy} onClick={takePhoto} data-testid="button-capture">
-                <Camera size={19} /> {ready ? 'Take the photo' : 'Opening the camera'}
-              </button>
-              <button type="button" className="btn btn-line" onClick={() => setCamera(false)} data-testid="button-close-camera"><X size={18} /> Close camera</button>
-            </>
-          ) : (
-            <>
-              {photo ? <button type="button" className="btn btn-cape w-full sm:w-auto" disabled={busy} onClick={onContinue} data-testid="button-use-photo">Use this photo</button> : null}
-              <button type="button" className={`btn ${photo ? 'btn-line' : 'btn-cape'}`} disabled={busy} onClick={() => { setProblem(''); setCamera(true); }} data-testid="button-open-camera"><Camera size={19} /> {photo ? 'Retake' : 'Take a selfie'}</button>
-              <button type="button" className="btn btn-line" disabled={busy} onClick={() => upload.current?.click()} data-testid="button-upload"><ImageUp size={19} /> {busy ? 'Preparing' : photo ? 'Upload another' : 'Upload a photo'}</button>
-            </>
-          )}
+          {camera && <SelfieCamera onClose={() => setCamera(false)} onConfirm={(shot) => {
+            onPhoto(shot);
+            setCamera(false);
+            onContinue();
+          }} />}
+          {!camera && photo ? <button type="button" className="btn btn-cape w-full sm:w-auto" disabled={busy} onClick={onContinue} data-testid="button-use-photo">Use this photo</button> : null}
+          <button type="button" className={`btn ${photo ? 'btn-line' : 'btn-cape'}`} disabled={busy} onClick={() => { setProblem(''); setCamera(true); }} data-testid="button-open-camera"><Camera size={19} /> {photo ? 'Retake' : 'Take a selfie'}</button>
+          <button type="button" className="btn btn-line" disabled={busy} onClick={() => upload.current?.click()} data-testid="button-upload"><ImageUp size={19} /> {busy ? 'Preparing' : photo ? 'Upload another' : 'Upload a photo'}</button>
           <input ref={upload} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-label="Upload a photo" onChange={onUpload} data-testid="input-photo" />
         </div>
         {problem ? <div className="mt-5"><ErrorNote testId="status-photo-error">{problem}</ErrorNote></div> : null}
@@ -119,12 +77,7 @@ export function PhotoStep({ photo, onPhoto, onContinue, onFile }: PhotoStepProps
       </div>
 
       <div className="relative aspect-[4/5] overflow-hidden bg-cape md:sticky md:top-6">
-        {camera ? (
-          <>
-            <video ref={video} muted playsInline className="size-full -scale-x-100 object-cover" />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-[20%] bottom-[24%] top-[12%] rounded-[50%] border border-ivory/80" />
-          </>
-        ) : photo ? (
+        {photo ? (
           <img key={photo.length} src={photo} alt="Your chosen portrait" className="settle size-full object-cover" data-testid="img-chosen-photo" />
         ) : (
           <button type="button" onClick={() => setCamera(true)} className="group size-full text-left text-ivory" aria-label="Open the camera" data-testid="button-mirror">
