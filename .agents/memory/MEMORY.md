@@ -1,0 +1,1 @@
+- [Demo boundaries](demo.md) — no sign-in, same-browser demo and future Blismo.

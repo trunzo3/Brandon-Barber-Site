@@ -1,0 +1,106 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /gemini/recommendStyles:
+    post:
+      operationId: recommendStyles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Consultation' }
+      responses:
+        '200':
+          description: AI result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StyleReport' }
+  /gemini/editPortrait:
+    post:
+      operationId: editPortrait
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PortraitInput' }
+      responses:
+        '200':
+          description: AI result
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortraitResult' }
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+
+    Consultation:
+      type: object
+      required: [photo, texture, density, styling, products, maintenance, frequency]
+      properties:
+        photo: {type: string, maxLength: 6000000}
+        texture: {type: string, minLength: 1, maxLength: 120}
+        density: {type: string, minLength: 1, maxLength: 120}
+        styling: {type: string, minLength: 1, maxLength: 120}
+        products: {type: string, minLength: 1, maxLength: 200}
+        maintenance: {type: string, minLength: 1, maxLength: 120}
+        frequency: {type: string, minLength: 1, maxLength: 120}
+    StyleReport:
+      type: object
+      required: [summary, styles]
+      properties:
+        summary: {type: string, minLength: 1}
+        styles:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items: { $ref: '#/components/schemas/Cut' }
+    Cut:
+      type: object
+      required: [name, beard, description, reason]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        beard: {type: string, minLength: 1, maxLength: 300}
+        description: {type: string, minLength: 1, maxLength: 600}
+        reason: {type: string, minLength: 1, maxLength: 800}
+    PortraitInput:
+      type: object
+      required: [photo, style]
+      properties:
+        photo: {type: string, maxLength: 6000000}
+        style: { $ref: '#/components/schemas/Cut' }
+        changes: {type: string, maxLength: 500}
+    PortraitResult:
+      type: object
+      required: [image]
+      properties:
+        image: {type: string}
