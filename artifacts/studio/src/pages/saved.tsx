@@ -20,7 +20,7 @@ export default function Saved() {
       await saveDraft({
         ...newDraft('client'), stage, ...(favorite.image ? {} : { session: favorite.id.replace(/-\d$/, '') }), photo: favorite.photo, answers: favorite.answers, report: favorite.report,
         activeStyle: favorite.styleIndex,
-        looks: favorite.image ? [{ id: favorite.id, styleIndex: favorite.styleIndex, image: favorite.image, changes: favorite.changes }] : [],
+        looks: favorite.image ? [{ id: favorite.id, styleIndex: favorite.styleIndex, image: favorite.image, provider: favorite.provider, changes: favorite.changes }] : [],
         current: favorite.image ? { [favorite.styleIndex]: favorite.id } : {},
       });
       drape('/client');

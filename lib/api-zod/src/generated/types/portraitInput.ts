@@ -15,12 +15,15 @@ export interface PortraitInput {
      * @minLength 1
      * @maxLength 120
      */
-  texture: string;
+  texture?: string;
   /**
      * @minLength 1
      * @maxLength 120
      */
-  density: string;
+  density?: string;
+  compareConsent?: boolean;
+  /** @maxLength 600000 */
+  referencePhoto?: string;
   provider?: PortraitInputProvider;
   style: Cut;
   /** @maxLength 500 */

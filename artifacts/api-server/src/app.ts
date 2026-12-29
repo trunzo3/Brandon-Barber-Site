@@ -24,7 +24,7 @@ app.use(
     },
   }),
 );
-app.use(express.json({ limit: "6mb" }));
+app.use(express.json({ limit: "7mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);

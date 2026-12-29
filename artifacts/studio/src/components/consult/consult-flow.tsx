@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useEditPortrait, useRecommendStyles } from '@workspace/api-client-react';
-import type { Cut } from '@workspace/api-client-react';
+import { useRecommendStyles } from '@workspace/api-client-react';
+import { usePreviews } from './use-previews';
 import { BookingStep } from '@/components/consult/booking-step';
 import { FittingRoom } from '@/components/consult/fitting-room';
 import { PhotoStep } from '@/components/consult/photo-step';
@@ -13,7 +13,7 @@ import { errorMessage } from '@/lib/errors';
 import { dayKey, formatTime, relativeDay } from '@/lib/pacific';
 import { QUESTIONS } from '@/lib/questions';
 import { newDraft } from '@/lib/store';
-import type { Answers, Appointment, Look } from '@/lib/types';
+import type { Answers, Appointment } from '@/lib/types';
 
 function Finished({ id, inChair, onRestart }: { id: string | null; inChair: boolean; onRestart: () => void }) {
   const { data, isPending } = useAppointments();
@@ -50,13 +50,11 @@ function Finished({ id, inChair, onRestart }: { id: string | null; inChair: bool
 export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; existing?: Appointment }) {
   const { draft, update, storageFailed } = useDraft(mode === 'client' ? 'client' : `chair-${existing?.id ?? 'walk-in'}`);
   const recommend = useRecommendStyles();
-  const edit = useEditPortrait();
+  const [compare, setCompare] = useState(false);
+  const { runs, reset, draw: drawPreview, retry } = usePreviews(draft, update, compare);
   const [queued, setQueued] = useState(false);
   const [reading, setReading] = useState(0);
   const [readError, setReadError] = useState('');
-  const [pending, setPending] = useState<Record<number, number>>({});
-  const [errors, setErrors] = useState<Record<number, string>>({});
-  const attempts = useRef<Record<number, string[]>>({});
   const session = useRef('');
   session.current = draft?.session ?? '';
   const stage = draft?.stage;
@@ -76,13 +74,13 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
   if (!draft) return <div role="status" aria-label="Opening your consultation" className="breathe h-[60dvh] bg-secondary" />;
 
   const clearResults = () => {
-    setPending({});
-    setErrors({});
+    reset();
     setReadError('');
     return { report: null, looks: [], current: {}, activeStyle: 0, session: crypto.randomUUID() };
   };
   const restart = () => {
     clearResults();
+    setCompare(false);
     update(newDraft(draft.id));
   };
 
@@ -104,25 +102,6 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
     }
   };
 
-  const drawPreview = async (styleIndex: number, changes: string[], style: Cut | undefined = draft.report?.styles[styleIndex], began = Date.now()) => {
-    if (!draft.photo || !style || pending[styleIndex]) return;
-    const started = draft.session;
-    attempts.current[styleIndex] = changes;
-    setPending((now) => ({ ...now, [styleIndex]: began }));
-    setErrors((now) => ({ ...now, [styleIndex]: '' }));
-    try {
-      const joined = changes.join('; ');
-      const { image } = await edit.mutateAsync({ data: { photo: draft.photo, style, texture: draft.answers.texture!, density: draft.answers.density!, ...(joined ? { changes: joined } : {}) } });
-      if (session.current !== started) return;
-      const look: Look = { id: crypto.randomUUID(), styleIndex, image, changes };
-      update((now) => ({ ...now, looks: [...now.looks, look], current: { ...now.current, [styleIndex]: look.id } }));
-    } catch (error) {
-      if (session.current === started) setErrors((now) => ({ ...now, [styleIndex]: errorMessage(error, 'The preview could not be drawn. Your photo and earlier versions are safe.') }));
-    } finally {
-      if (session.current === started) setPending((now) => ({ ...now, [styleIndex]: 0 }));
-    }
-  };
-
   const inChair = mode === 'chair';
   const { photo, report } = draft;
   let screen;
@@ -132,7 +111,7 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
     screen = (
       <PhotoStep
         photo={photo}
-        onPhoto={(next) => update({ photo: next, ...clearResults() })}
+        onPhoto={(next) => { setCompare(false); update({ photo: next, ...clearResults() }); }}
         onContinue={() => {
           const complete = QUESTIONS.every((q) => draft.answers[q.key]);
           setQueued(complete);
@@ -145,7 +124,7 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
     const index = draft.question;
     screen = (
       <QuestionStep
-        key={index} index={index} photo={photo} value={draft.answers[QUESTIONS[index].key]}
+        key={index} index={index} compare={compare} onCompare={setCompare} photo={photo} value={draft.answers[QUESTIONS[index].key]}
         finishes={QUESTIONS.every((q, i) => i === index || draft.answers[q.key])}
         onNext={(value) => {
           const key = QUESTIONS[index].key;
@@ -185,9 +164,18 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
   } else {
     screen = (
       <FittingRoom
-        draft={draft} photo={photo} report={report} update={update} pending={pending} errors={errors}
+        draft={draft} photo={photo} report={report} update={update} runs={runs} compare={compare} onCompare={setCompare}
+        onRefresh={() => { reset(); update({stage:'review'}); setQueued(true); }}
         onDraw={(index, changes) => void drawPreview(index, changes)}
-        onRetry={(index) => void drawPreview(index, attempts.current[index] ?? [])}
+        onSecond={() => {
+          const i = draft.activeStyle;
+          const look = draft.looks.find(item=>item.id===draft.current[i]);
+          if (!look) return;
+          const pair = look.pair ?? crypto.randomUUID();
+          if (!look.pair) update({looks: draft.looks.map(v=>v.id === look.id ? {...v, pair, provider:'gemini'} : v)});
+          void drawPreview(i,look.changes,undefined,Date.now(),{changes:look.changes,pair,providers:['openai']});
+        }}
+        onRetry={retry}
         onChoose={() => update({ stage: 'book' })} onEdit={(question) => update({ stage: 'questions', question })}
         onPhoto={() => update({ stage: 'photo' })}
         chooseLabel={inChair ? 'Choose this cut' : 'Bring this to the chair'}

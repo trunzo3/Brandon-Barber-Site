@@ -34,6 +34,8 @@ export const recommendStylesBodyProductsMax = 200;
 export const recommendStylesBodyMaintenanceMin = 1;
 export const recommendStylesBodyMaintenanceMax = 120;
 
+export const recommendStylesBodyInspirationMax = 120;
+
 export const recommendStylesBodyFrequencyMin = 1;
 export const recommendStylesBodyFrequencyMax = 120;
 
@@ -46,6 +48,7 @@ export const RecommendStylesBody = zod.object({
   "styling": zod.string().min(recommendStylesBodyStylingMin).max(recommendStylesBodyStylingMax),
   "products": zod.string().min(recommendStylesBodyProductsMin).max(recommendStylesBodyProductsMax),
   "maintenance": zod.string().min(recommendStylesBodyMaintenanceMin).max(recommendStylesBodyMaintenanceMax),
+  "inspiration": zod.string().max(recommendStylesBodyInspirationMax).optional(),
   "frequency": zod.string().min(recommendStylesBodyFrequencyMin).max(recommendStylesBodyFrequencyMax)
 })
 
@@ -87,6 +90,8 @@ export const editPortraitBodyTextureMax = 120;
 export const editPortraitBodyDensityMin = 1;
 export const editPortraitBodyDensityMax = 120;
 
+export const editPortraitBodyReferencePhotoMax = 600000;
+
 export const editPortraitBodyStyleNameMin = 1;
 export const editPortraitBodyStyleNameMax = 120;
 
@@ -105,8 +110,10 @@ export const editPortraitBodyChangesMax = 500;
 
 export const EditPortraitBody = zod.object({
   "photo": zod.string().max(editPortraitBodyPhotoMax),
-  "texture": zod.string().min(editPortraitBodyTextureMin).max(editPortraitBodyTextureMax),
-  "density": zod.string().min(editPortraitBodyDensityMin).max(editPortraitBodyDensityMax),
+  "texture": zod.string().min(editPortraitBodyTextureMin).max(editPortraitBodyTextureMax).optional(),
+  "density": zod.string().min(editPortraitBodyDensityMin).max(editPortraitBodyDensityMax).optional(),
+  "compareConsent": zod.boolean().optional(),
+  "referencePhoto": zod.string().max(editPortraitBodyReferencePhotoMax).optional(),
   "provider": zod.enum(['gemini', 'openai']).optional(),
   "style": zod.object({
   "name": zod.string().min(editPortraitBodyStyleNameMin).max(editPortraitBodyStyleNameMax),

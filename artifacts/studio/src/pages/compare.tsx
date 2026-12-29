@@ -1,3 +1,4 @@
+import { sampleData } from "@/lib/references";
 import { useState, useEffect } from "react";
 import { editPortrait } from "@workspace/api-client-react";
 import { BarberHeader } from "@/components/studio-ui";
@@ -23,17 +24,6 @@ const example = Object.fromEntries(
     },
   ]),
 );
-async function sampleData(path: string) {
-  const response = await fetch(path);
-  if (!response.ok) throw Error("The sample could not be loaded.");
-  const blob = await response.blob();
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
-}
 export default function Compare() {
   const [full, setFull] = useState<string>();
   const [index, setIndex] = useState(2);
@@ -62,6 +52,7 @@ export default function Compare() {
   }
   async function run(models: readonly Provider[]) {
     if (busy) return;
+    document.getElementById("results")?.scrollIntoView({block:"start"});
     setExample(false);
     setScores({});
     const began = Date.now();
@@ -201,7 +192,7 @@ export default function Compare() {
               OpenAI. Each generation uses Replit credits.
             </p>
           </fieldset>
-          <section className="min-w-0">
+          <section id="results" className="min-w-0 max-md:order-first">
             <h2 className="font-serif text-2xl">
               {showExample
                 ? "Recorded comparison"

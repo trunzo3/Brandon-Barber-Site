@@ -34,6 +34,8 @@ export interface Consultation {
      * @maxLength 120
      */
   maintenance: string;
+  /** @maxLength 120 */
+  inspiration?: string;
   /**
      * @minLength 1
      * @maxLength 120

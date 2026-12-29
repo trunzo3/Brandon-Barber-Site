@@ -4,7 +4,10 @@ export type Answers = Omit<Consultation, 'photo'>;
 export type AnswerKey = keyof Answers;
 
 /** One generated portrait. Every version of every cut is kept. */
+export type Provider = 'gemini' | 'openai';
 export interface Look {
+  provider?: Provider;
+  pair?: string;
   id: string;
   styleIndex: number;
   image: string;
@@ -29,6 +32,7 @@ export interface Draft {
 }
 
 export interface Favorite {
+  provider?: Provider;
   id: string;
   createdAt: string;
   style: Cut;

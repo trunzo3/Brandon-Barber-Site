@@ -1,3 +1,4 @@
+import { references } from '@/lib/references';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
@@ -26,11 +27,13 @@ interface QuestionStepProps {
   photo: string;
   value: string | undefined;
   finishes: boolean;
+  compare: boolean;
+  onCompare: (value: boolean) => void;
   onNext: (value: string) => void;
   onBack: () => void;
 }
 
-export function QuestionStep({ index, photo, value, finishes, onNext, onBack }: QuestionStepProps) {
+export function QuestionStep({ index, photo, value, finishes, compare, onCompare, onNext, onBack }: QuestionStepProps) {
   const question = QUESTIONS[index];
   const known = question.multiple
     ? (value ?? '').split(', ').filter((item) => question.options.includes(item))
@@ -89,8 +92,19 @@ export function QuestionStep({ index, photo, value, finishes, onNext, onBack }: 
       <form onSubmit={submit} className="settle">
         <h1 ref={heading} tabIndex={-1} className="display max-w-[15ch] text-[clamp(2.5rem,6vw,5rem)] focus:outline-none" data-testid="text-question">{question.ask}</h1>
         <p className="mt-4 text-lg text-muted-foreground">{question.aside}</p>
-        {finishes && <p className="mt-3 text-sm text-muted-foreground" data-testid="text-gemini-disclosure">Your answer starts your preview. Google Gemini uses your photo and answers to suggest three cuts and show you the first one.</p>}
+        {finishes && <p className="mt-3 text-sm text-muted-foreground" data-testid="text-gemini-disclosure">Your choice starts the preview. Google Gemini uses your photo and answers to recommend three cuts and preview the first.</p>}
 
+        {finishes && <label className="my-4 flex items-start gap-3 border-y border-border py-3">
+          <input type="checkbox" className="mt-1 size-5 shrink-0 accent-cape" checked={compare} onChange={e=>onCompare(e.target.checked)} disabled={leaving}/>
+          <span><strong>Compare Gemini and GPT Image 2</strong><span className="block text-sm text-muted-foreground">Also send my portrait, reference and cut details to OpenAI for side-by-side previews.</span></span>
+        </label>}
+        {question.key === 'inspiration' ? <div className="grid grid-cols-3 gap-2">
+          {references.map((item,i)=><button key={item.name} type="button" disabled={leaving} aria-pressed={picked.includes(item.name)} className="text-left text-sm font-medium aria-pressed:underline" onClick={()=>choose(item.name)} data-testid={`button-option-${i}`}>
+            <img className="mb-2 aspect-[4/5] w-full object-cover object-top" src={item.src} alt=""/>{item.name}
+          </button>)}
+          <button type="button" className="btn btn-line col-span-3 mt-3" onClick={()=>choose(question.options[3])} disabled={leaving}>Choose for me <ArrowRight size={16}/></button>
+          <button type="button" className="link col-span-3" onClick={onBack}><ArrowLeft size={18}/> Back</button>
+        </div> : <>
         <div role="group" aria-label={question.ask} className={cn('mt-8', question.key === 'texture' ? 'grid grid-cols-2 gap-3 lg:grid-cols-4' : 'border-t border-border', question.multiple && 'sm:grid sm:grid-cols-2 sm:gap-x-8')}>
           {question.options.map((option, i) => {
             const on = picked.includes(option);
@@ -127,6 +141,7 @@ export function QuestionStep({ index, photo, value, finishes, onNext, onBack }: 
           <button type="button" className="link" onClick={onBack} data-testid="button-back"><ArrowLeft size={18} /> Back</button>
           <button type="submit" className="btn btn-cape" disabled={!answer || tooLong || leaving} data-testid="button-next">{finishes ? 'See my cut' : 'Continue'} <ArrowRight size={18} /></button>
         </div>
+        </>}
       </form>
     </div>
   );

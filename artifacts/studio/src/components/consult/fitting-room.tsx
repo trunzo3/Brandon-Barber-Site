@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { StyleReport } from '@workspace/api-client-react';
 import { ArrowRight, Bookmark } from 'lucide-react';
@@ -9,7 +9,8 @@ import { useFavorites } from '@/hooks/use-local-data';
 import type { UpdateDraft } from '@/hooks/use-local-data';
 import { errorMessage } from '@/lib/errors';
 import { removeFavorite, saveFavorite } from '@/lib/store';
-import type { Answers, Draft } from '@/lib/types';
+import { models, names, type Run } from './use-previews';
+import type { Answers, Draft, Provider } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 const NUDGES = ['A little longer on top', 'Softer at the sides', 'Shorter beard', 'Keep my natural hairline'];
@@ -20,17 +21,20 @@ interface FittingRoomProps {
   photo: string;
   report: StyleReport;
   update: UpdateDraft;
-  pending: Record<number, number>;
-  errors: Record<number, string>;
+  runs: Record<number, Run>;
+  compare: boolean;
+  onCompare: (value: boolean) => void;
+  onRefresh: () => void;
+  onSecond: () => void;
   onDraw: (styleIndex: number, changes: string[]) => void;
-  onRetry: (styleIndex: number) => void;
+  onRetry: (styleIndex: number, provider: Provider) => void;
   onChoose: () => void;
   onEdit: (question: number) => void;
   onPhoto: () => void;
   chooseLabel: string;
 }
 
-export function FittingRoom({ draft, photo, report, update, pending, errors, onDraw, onRetry, onChoose, onEdit, onPhoto, chooseLabel }: FittingRoomProps) {
+export function FittingRoom({ draft, photo, report, update, runs, compare, onCompare, onRefresh, onSecond, onDraw, onRetry, onChoose, onEdit, onPhoto, chooseLabel }: FittingRoomProps) {
   const { data: favorites } = useFavorites();
   const [words, setWords] = useState('');
   const [saveProblem, setSaveProblem] = useState('');
@@ -38,7 +42,17 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
   const style = report.styles[active];
   const versions = draft.looks.filter((look) => look.styleIndex === active);
   const look = versions.find((item) => item.id === draft.current[active]) ?? null;
-  const drawing = Boolean(pending[active]);
+  const run = runs[active];
+  const drawing = models.some(p=>run?.status[p]?.began);
+  const failed = models.filter(p=>run?.status[p]?.error);
+  const pair = drawing || failed.length ? run?.pair : look?.pair;
+  const match = versions.filter(v=>pair && v.pair === pair);
+  const sideBySide = match.length > 1 || ((drawing || failed.length > 0) && run?.providers.length === 2);
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if (drawing) frame.current?.scrollIntoView({behavior:'instant', block:'start'});
+  },[drawing,active]);
+  const select = (id: string) => update(now=>({...now,current:{...now.current, [active]:id}}));
   const favoriteId = look?.id ?? `${draft.session}-${active}`;
   const saved = favorites?.some((item) => item.id === favoriteId) ?? false;
   const request = [...(look?.changes ?? []), words.trim()].filter(Boolean).join('; ');
@@ -51,7 +65,7 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
       else {
         await saveFavorite({
           id: favoriteId, createdAt: new Date().toISOString(), style, styleIndex: active, photo,
-          image: look?.image ?? null, changes: look?.changes ?? [], answers: draft.answers as Answers, report,
+          provider: look?.provider, image: look?.image ?? null, changes: look?.changes ?? [], answers: draft.answers as Answers, report,
         });
       }
     } catch (error) {
@@ -70,24 +84,45 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
       <h1 className="sr-only">Your hairstyle preview</h1>
       <div className="grid gap-7 md:grid-cols-2 md:gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
         <div className="min-w-0 md:sticky md:top-6 md:self-start">
-          <div className="relative">
-            {look ? (
-              <CompareSlider previewFirst before={photo} after={look.image} name={style.name} className="aspect-[4/5] w-full" testId="slider-preview" />
-            ) : (
-              <img src={photo} alt="Your original portrait" className="aspect-[4/5] w-full bg-secondary object-cover" data-testid="img-original" />
-            )}
-            {drawing ? (
-              <div role="status" className="absolute inset-0 overflow-hidden text-ivory">
-                <div className="absolute inset-0 bg-cape/60" />
-                <div aria-hidden="true" className="passing-light absolute inset-0 border-l-2 border-brass" />
-                <Preparing began={pending[active]} />
+          <div ref={frame} className="scroll-mt-4">
+            {sideBySide && <>
+              <h2 className="display mb-3 text-3xl">Choose your preview</h2>
+              <div className="mb-4 grid grid-cols-2 gap-3">
+                {models.map(provider=>{
+                  const variant = match.find(v=>v.provider === provider);
+                  const status = run?.status[provider];
+                  const selected = !!variant && look?.id === variant.id;
+                  return <button type="button" key={provider} disabled={!variant} aria-pressed={selected} onClick={()=>variant && select(variant.id)} className="min-w-0 text-left" data-testid={`preview-${provider}`}>
+                    <div className={cn('relative aspect-[4/5] overflow-hidden bg-ink',selected && 'outline-2 outline-offset-2 outline-brass-deep')}>
+                      <img src={variant?.image ?? photo} alt="" className={cn('size-full object-cover',!variant && 'opacity-60')}/>
+                      {status?.began ? <><div className="passing-light absolute inset-0 border-l-2 border-brass"/><Preparing began={status.began}/></> : !variant && <span className="absolute inset-0 grid place-items-center bg-black/60 text-sm text-white">Unavailable</span>}
+                    </div>
+                    <span className="mt-2 block text-sm font-medium">{names[provider]} {selected && '✓'}</span>
+                  </button>;
+                })}
               </div>
-            ) : null}
+            </>}
+            {failed.map(provider=>{
+              const issue = run.status[provider]!;
+              return <div key={provider} className="my-3"><ErrorNote testId={`status-preview-error-${provider}`} onRetry={drawing || issue.field ? undefined : ()=>onRetry(active,provider)}>{names[provider]}: {issue.error}</ErrorNote>
+              {issue.field === 'photo' ? <button className="link" onClick={onPhoto}>Change photo</button> : issue.field === 'referencePhoto' ? <button className="link" onClick={()=>onEdit(6)}>Choose a reference</button> : issue.field && <button className="link" disabled={drawing} onClick={onRefresh}>Refresh recommendations</button>}</div>;
+            })}
+            {(!sideBySide || look?.pair === pair) && <div className="relative overflow-hidden">
+              {look ? <CompareSlider previewFirst before={photo} after={look.image} name={style.name} afterLabel={names[look.provider ?? 'gemini']} className="aspect-[4/5] w-full" testId="slider-preview" /> : <img src={photo} alt="Your original portrait" className="aspect-[4/5] w-full bg-secondary object-cover" data-testid="img-original"/>}
+              {!sideBySide && drawing && <div role="status" className="absolute inset-0 z-20 overflow-hidden">
+                <div className="passing-light absolute inset-0 border-l-2 border-brass bg-linear-to-r from-cape/60 to-transparent"/>
+                <Preparing began={run.status.gemini?.began ?? run.status.openai!.began!}/>
+              </div>}
+            </div>}
           </div>
-          {versions.length > 1 ? (
+          {look && !drawing && !sideBySide && look.provider !== 'openai' && !failed.length && <div className="mt-4">
+            <button className="btn btn-line w-full" onClick={onSecond}>Compare with GPT Image 2</button>
+            <p className="mt-2 text-sm text-muted-foreground">Sends this portrait, reference and cut details to OpenAI for a second preview.</p>
+          </div>}
+          {versions.length > Math.max(1,match.length) ? (
             <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Versions of this cut">
               {versions.map((version, i) => (
-                <button key={version.id} type="button" aria-pressed={version.id === look?.id} aria-label={`Version ${i + 1}${version.changes.length ? `, ${version.changes.at(-1)}` : ', as recommended'}`}
+                <button disabled={drawing} key={version.id} type="button" aria-pressed={version.id === look?.id} aria-label={`Version ${i + 1}, ${names[version.provider ?? "gemini"]}${version.changes.length ? `, ${version.changes.at(-1)}` : ', as recommended'}`}
                   onClick={() => update((now) => ({ ...now, current: { ...now.current, [active]: version.id } }))}
                   className={cn('relative h-20 w-16 shrink-0 overflow-hidden border-2 transition-colors', version.id === look?.id ? 'border-cape' : 'border-transparent')} data-testid={`button-version-${i}`}>
                   <img src={version.image} alt="" className="size-full object-cover" />
@@ -97,7 +132,8 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
             </div>
           ) : null}
           {look && <p className="mt-3 text-[0.9375rem] text-muted-foreground">AI preview · Drag to compare with your original.</p>}
-          {errors[active] && <div className="mt-4"><ErrorNote testId="status-preview-error" onRetry={() => onRetry(active)}>{errors[active]}</ErrorNote></div>}
+          {!drawing && <label className="mt-3 flex items-start gap-2 text-sm"><input type="checkbox" checked={compare} onChange={e=>onCompare(e.target.checked)} className="size-5 shrink-0 accent-cape"/>Send future previews to both Gemini and OpenAI in this consultation</label>}
+          <button className="link mt-2" disabled={drawing} onClick={()=>onEdit(6)}>Choose a different haircut photo</button>
         </div>
 
         <div className="min-w-0">
@@ -109,7 +145,7 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
                   <h2>
                     <button type="button" aria-expanded={open} onClick={() => { update({ activeStyle: i }); setWords(''); setSaveProblem(''); }} className="group flex w-full items-center justify-between gap-4 py-4 text-left" data-testid={`button-style-${i}`}>
                       <span className={cn('display text-[clamp(1.9rem,3.4vw,3rem)] transition-[transform,color] duration-300', open ? 'text-cape' : 'group-hover:translate-x-2')}>{item.name}</span>
-                      <span className="shrink-0 text-[0.9375rem] text-muted-foreground">{pending[i] ? 'Drawing' : draft.looks.some((l) => l.styleIndex === i) ? 'Tried on' : ''}</span>
+                      <span className="shrink-0 text-[0.9375rem] text-muted-foreground">{models.some(p=>runs[i]?.status[p]?.began) ? 'Drawing' : draft.looks.some((l) => l.styleIndex === i) ? 'Tried on' : ''}</span>
                     </button>
                   </h2>
                   {open ? (
@@ -120,10 +156,10 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
 
 
 
-                      {!look && (drawing || errors[i]) ? null : !look ? (
+                      {!look && (drawing || failed.length) ? null : !look ? (
                         <>
                           <button type="button" className="btn btn-cape mt-6 w-full" disabled={drawing} onClick={() => onDraw(i, [])} data-testid="button-try-on">{drawing ? 'Drawing your preview' : 'Try it on my photo'}</button>
-                          <p className="mt-2 text-[0.9375rem] text-muted-foreground">Sends your original photo to Google Gemini.</p>
+                          <p className="mt-2 text-[0.9375rem] text-muted-foreground">Sends your original photo to Google Gemini{compare && ' and OpenAI'}.</p>
                         </>
                       ) : (
                         <form onSubmit={refine} className="mt-7">

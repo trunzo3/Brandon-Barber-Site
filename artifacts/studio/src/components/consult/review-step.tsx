@@ -8,7 +8,11 @@ export function Preparing({began}:{began:number}) {
     const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - began) / 1000)), 1000);
     return () => window.clearInterval(timer);
   }, [began]);
-  return <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/85 to-transparent px-1 pb-[9%] pt-[20%] text-center text-lg font-medium text-ivory drop-shadow-md sm:text-xl" data-testid="preparing">Preparing ·&nbsp;<span className="tabular-nums" aria-hidden="true">{seconds}s</span></div>;
+  return <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center bg-black/20" data-testid="preparing">
+    <div className="flex flex-wrap items-center justify-center gap-x-2 rounded-sm border border-white/40 bg-black/85 px-3 py-3 text-center text-[clamp(16px,4.8vw,24px)] font-semibold leading-tight text-white shadow-xl">
+      Preparing <span className="tabular-nums text-[#f5d598]" aria-hidden="true">{seconds}s</span>
+    </div>
+  </div>;
 }
 
 interface ReviewStepProps {

@@ -73,6 +73,7 @@ components:
         styling: {type: string, minLength: 1, maxLength: 120}
         products: {type: string, minLength: 1, maxLength: 200}
         maintenance: {type: string, minLength: 1, maxLength: 120}
+        inspiration: {type: string, maxLength: 120}
         frequency: {type: string, minLength: 1, maxLength: 120}
     StyleReport:
       type: object
@@ -94,11 +95,13 @@ components:
         reason: {type: string, minLength: 1, maxLength: 800}
     PortraitInput:
       type: object
-      required: [photo, style, texture, density]
+      required: [photo, style]
       properties:
         photo: {type: string, maxLength: 6000000}
         texture: {type: string, minLength: 1, maxLength: 120}
         density: {type: string, minLength: 1, maxLength: 120}
+        compareConsent: {type: boolean}
+        referencePhoto: {type: string, maxLength: 600000}
         provider: {type: string, enum: [gemini, openai]}
         style: { $ref: '#/components/schemas/Cut' }
         changes: {type: string, maxLength: 500}

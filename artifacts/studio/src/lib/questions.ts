@@ -1,3 +1,4 @@
+import { references } from './references';
 import type { AnswerKey } from '@/lib/types';
 
 export interface Question {
@@ -47,5 +48,11 @@ export const QUESTIONS: Question[] = [
     ask: 'How often will you sit in the chair?',
     aside: 'The right cut fits your calendar as well as your face.',
     options: ['Every week or two', 'Every three to four weeks', 'Every five to six weeks', 'When I remember'],
+  },
+  {
+    key: 'inspiration', short: 'Inspiration', limit: 120,
+    ask: 'Which cut catches your eye?',
+    aside: 'Tap a photo to try its shape on you. We’ll keep your natural texture.',
+    options: [...references.map(item => item.name), 'Let Brandon’s AI choose'],
   },
 ];
