@@ -111,7 +111,7 @@ export default function Landing() {
               <CapeLink href="/client" className="btn btn-ivory mt-8" data-testid="link-client-footer">Start my fitting <ArrowRight size={18} /></CapeLink>
             </div>
             <div className="max-w-[34rem] border-t border-ivory/40 pt-5">
-              <p>Your photos, answers and saved looks stay in this browser. Photos go to Google Gemini only when you ask for recommendations or a preview.</p>
+              <p>Your photos, answers and saved looks stay in this browser. Google Gemini uses your photo and answers to create your first preview when you finish the questions.</p>
               <Link href="/data" className="link mt-1" data-testid="link-data-footer">See or delete your data</Link>
               <p className="mt-6 text-[0.9375rem]">Brandon Moore | Style Studio. A demonstration, with no registration and simulated appointments.</p>
             </div>

@@ -9,29 +9,31 @@ interface CompareSliderProps {
   afterLabel?: string;
   className?: string;
   testId: string;
+  previewFirst?: boolean;
 }
 
-export function CompareSlider({ before, after, name, afterLabel = 'Preview', className, testId }: CompareSliderProps) {
-  const [position, setPosition] = useState(50);
+export function CompareSlider({ before, after, name, afterLabel = 'Preview', className, testId, previewFirst }: CompareSliderProps) {
+  const rest = previewFirst ? 6 : 50;
+  const [position, setPosition] = useState(rest);
   const frame = useRef<HTMLDivElement>(null);
   const animation = useRef(0);
   const dragging = useRef(false);
 
-  // A new preview is drawn across the portrait once, then rests in the middle.
+  // A new preview is drawn across the portrait once, keeping the handle within reach.
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setPosition(50);
+    if (previewFirst || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPosition(rest);
       return;
     }
     const began = performance.now();
     const tick = (now: number) => {
       const t = Math.min(1, (now - began) / 1100);
-      setPosition(100 - 50 * (1 - Math.pow(1 - t, 4)));
+      setPosition(100 - (100 - rest) * (1 - Math.pow(1 - t, 4)));
       if (t < 1) animation.current = requestAnimationFrame(tick);
     };
     animation.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(animation.current);
-  }, [before, after]);
+  }, [before, after, rest, previewFirst]);
 
   const place = (event: PointerEvent) => {
     const box = frame.current?.getBoundingClientRect();

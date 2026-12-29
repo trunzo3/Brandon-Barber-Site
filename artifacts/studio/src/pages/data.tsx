@@ -46,7 +46,7 @@ export default function DataPage() {
           <h1 className="display text-[clamp(3.25rem,8vw,7rem)]">What stays, what leaves.</h1>
           <div className="mt-10 space-y-8 text-lg">
             <section><h2 className="font-serif text-3xl">Stays in this browser</h2><p className="mt-2">Your photos, answers, previews, saved looks and simulated appointments. There is no account and no cloud copy. Anyone using this browser can open them, including through the barber entrance.</p></section>
-            <section><h2 className="font-serif text-3xl">Leaves this browser</h2><p className="mt-2">Your photo and answers go to Google Gemini when you ask for recommendations. Your original photo, the cut and any changes you request go there when you ask for a preview.</p></section>
+            <section><h2 className="font-serif text-3xl">Leaves this browser</h2><p className="mt-2">Your photo and answers go to Google Gemini when you finish the questions, to recommend three cuts and preview the first. Your original photo, the cut and any changes you request go there when you ask for a preview.</p></section>
           </div>
         </div>
         <section className="self-start bg-ink p-6 text-ivory md:mt-6 md:p-10" aria-label="Manage local data">

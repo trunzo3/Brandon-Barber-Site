@@ -4,7 +4,7 @@ import type { StyleReport } from '@workspace/api-client-react';
 import { ArrowRight, Bookmark } from 'lucide-react';
 import { CompareSlider } from '@/components/compare-slider';
 import { Elapsed } from '@/components/consult/review-step';
-import { ErrorNote } from '@/components/studio-ui';
+import { AnswerList, ErrorNote } from '@/components/studio-ui';
 import { useFavorites } from '@/hooks/use-local-data';
 import type { UpdateDraft } from '@/hooks/use-local-data';
 import { errorMessage } from '@/lib/errors';
@@ -25,11 +25,12 @@ interface FittingRoomProps {
   onDraw: (styleIndex: number, changes: string[]) => void;
   onRetry: (styleIndex: number) => void;
   onChoose: () => void;
-  onReview: () => void;
+  onEdit: (question: number) => void;
+  onPhoto: () => void;
   chooseLabel: string;
 }
 
-export function FittingRoom({ draft, photo, report, update, pending, errors, onDraw, onRetry, onChoose, onReview, chooseLabel }: FittingRoomProps) {
+export function FittingRoom({ draft, photo, report, update, pending, errors, onDraw, onRetry, onChoose, onEdit, onPhoto, chooseLabel }: FittingRoomProps) {
   const { data: favorites } = useFavorites();
   const [words, setWords] = useState('');
   const [saveProblem, setSaveProblem] = useState('');
@@ -66,19 +67,12 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
 
   return (
     <div className="settle">
-      <div className="grid gap-5 md:grid-cols-[1fr_1.4fr] md:gap-16">
-        <h1 className="display text-[clamp(2.75rem,7vw,5.5rem)]">Three that would suit you.</h1>
-        <div className="md:pt-3">
-          <p className="max-w-[40rem] text-lg" data-testid="text-summary">{report.summary}</p>
-          <button type="button" className="link mt-1" onClick={onReview} data-testid="button-review-answers">Change my answers</button>
-        </div>
-      </div>
-
-      <div className="mt-8 grid gap-7 md:mt-12 md:grid-cols-2 md:gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+      <h1 className="sr-only">Your hairstyle preview</h1>
+      <div className="grid gap-7 md:grid-cols-2 md:gap-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
         <div className="min-w-0 md:sticky md:top-6 md:self-start">
           <div className="relative">
             {look ? (
-              <CompareSlider before={photo} after={look.image} name={style.name} className="aspect-[4/5] w-full" testId="slider-preview" />
+              <CompareSlider previewFirst before={photo} after={look.image} name={style.name} className="aspect-[4/5] w-full" testId="slider-preview" />
             ) : (
               <img src={photo} alt="Your original portrait" className="aspect-[4/5] w-full bg-secondary object-cover" data-testid="img-original" />
             )}
@@ -90,7 +84,7 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
               </div>
             ) : null}
           </div>
-          {versions.length ? (
+          {versions.length > 1 ? (
             <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Versions of this cut">
               {versions.map((version, i) => (
                 <button key={version.id} type="button" aria-pressed={version.id === look?.id} aria-label={`Version ${i + 1}${version.changes.length ? `, ${version.changes.at(-1)}` : ', as recommended'}`}
@@ -102,7 +96,8 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
               <p className="pl-2 text-[0.9375rem] text-muted-foreground">{look?.changes.length ? look.changes.join('. ') : 'As recommended'}</p>
             </div>
           ) : null}
-          <p className="mt-3 text-[0.9375rem] text-muted-foreground">Previews are drawn by AI. Treat them as a starting point for the conversation, not a promise of the finished cut.</p>
+          {look && <p className="mt-3 text-[0.9375rem] text-muted-foreground">AI preview · Drag to compare with your original.</p>}
+          {errors[active] && <div className="mt-4"><ErrorNote testId="status-preview-error" onRetry={() => onRetry(active)}>{errors[active]}</ErrorNote></div>}
         </div>
 
         <div className="min-w-0">
@@ -123,9 +118,9 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
                       <p className="mt-4"><strong className="font-semibold">Beard.</strong> {item.beard}</p>
                       <p className="mt-4"><strong className="font-semibold">Why it suits you.</strong> {item.reason}</p>
 
-                      {errors[i] ? <div className="mt-5"><ErrorNote testId="status-preview-error" onRetry={() => onRetry(i)}>{errors[i]}</ErrorNote></div> : null}
 
-                      {!look ? (
+
+                      {!look && (drawing || errors[i]) ? null : !look ? (
                         <>
                           <button type="button" className="btn btn-cape mt-6 w-full" disabled={drawing} onClick={() => onDraw(i, [])} data-testid="button-try-on">{drawing ? 'Drawing your preview' : 'Try it on my photo'}</button>
                           <p className="mt-2 text-[0.9375rem] text-muted-foreground">Sends your original photo to Google Gemini.</p>
@@ -144,7 +139,7 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
                         </form>
                       )}
                       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-                        <button type="button" aria-pressed={saved} onClick={() => void toggleSaved()} className="link no-underline" data-testid="button-favorite">
+                        <button type="button" disabled={drawing && !look} aria-pressed={saved} onClick={() => void toggleSaved()} className="link no-underline" data-testid="button-favorite">
                           <Bookmark key={String(saved)} size={20} className={cn('settle', saved && 'fill-cape text-cape')} /> {saved ? 'Saved to your looks' : 'Save this look'}
                         </button>
                         <button type="button" className={cn('btn', look ? 'btn-cape' : 'btn-line')} disabled={drawing} onClick={onChoose} data-testid="button-choose">{chooseLabel} <ArrowRight size={18} /></button>
@@ -156,6 +151,12 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
               );
             })}
           </div>
+          <section className="mt-9">
+            <h2 className="display text-3xl">Your consultation</h2>
+            <p className="my-5" data-testid="text-summary">{report.summary}</p>
+            <AnswerList answers={draft.answers} onEdit={onEdit} />
+            <button type="button" className="link mt-3" onClick={onPhoto} data-testid="button-change-photo">Change photo</button>
+          </section>
         </div>
       </div>
     </div>

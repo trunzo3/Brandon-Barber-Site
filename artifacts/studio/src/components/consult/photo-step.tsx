@@ -72,7 +72,7 @@ export function PhotoStep({ photo, onPhoto, onContinue, onFile }: PhotoStepProps
           </div>
         </div>
         <p className="mt-6 max-w-[34rem] text-[0.9375rem] text-muted-foreground" data-testid="text-photo-disclosure">
-          Your photo is saved in this browser. When you ask for recommendations or a preview, it is sent to Google Gemini. You will be told again before that happens.
+          Your photo is saved in this browser. Finishing the questions sends your photo and answers to Google Gemini for three recommendations and your first preview.
         </p>
       </div>
 

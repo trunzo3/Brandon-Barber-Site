@@ -25,12 +25,12 @@ interface QuestionStepProps {
   index: number;
   photo: string;
   value: string | undefined;
-  onAnswer: (value: string) => void;
-  onNext: () => void;
+  finishes: boolean;
+  onNext: (value: string) => void;
   onBack: () => void;
 }
 
-export function QuestionStep({ index, photo, value, onAnswer, onNext, onBack }: QuestionStepProps) {
+export function QuestionStep({ index, photo, value, finishes, onNext, onBack }: QuestionStepProps) {
   const question = QUESTIONS[index];
   const known = question.multiple
     ? (value ?? '').split(', ').filter((item) => question.options.includes(item))
@@ -64,8 +64,7 @@ export function QuestionStep({ index, photo, value, onAnswer, onNext, onBack }: 
     setPicked([option]);
     setOwn('');
     setLeaving(true);
-    onAnswer(option);
-    timer.current = window.setTimeout(onNext, 460);
+    timer.current = window.setTimeout(() => onNext(option), finishes ? 120 : 460);
   };
 
   const spoken = own.trim();
@@ -74,8 +73,7 @@ export function QuestionStep({ index, photo, value, onAnswer, onNext, onBack }: 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!answer || tooLong || leaving) return;
-    onAnswer(answer);
-    onNext();
+    onNext(answer);
   };
 
   return (
@@ -91,6 +89,7 @@ export function QuestionStep({ index, photo, value, onAnswer, onNext, onBack }: 
       <form onSubmit={submit} className="settle">
         <h1 ref={heading} tabIndex={-1} className="display max-w-[15ch] text-[clamp(2.5rem,6vw,5rem)] focus:outline-none" data-testid="text-question">{question.ask}</h1>
         <p className="mt-4 text-lg text-muted-foreground">{question.aside}</p>
+        {finishes && <p className="mt-3 text-sm text-muted-foreground" data-testid="text-gemini-disclosure">Your answer starts your preview. Google Gemini uses your photo and answers to suggest three cuts and show you the first one.</p>}
 
         <div role="group" aria-label={question.ask} className={cn('mt-8', question.key === 'texture' ? 'grid grid-cols-2 gap-3 lg:grid-cols-4' : 'border-t border-border', question.multiple && 'sm:grid sm:grid-cols-2 sm:gap-x-8')}>
           {question.options.map((option, i) => {
@@ -126,7 +125,7 @@ export function QuestionStep({ index, photo, value, onAnswer, onNext, onBack }: 
 
         <div className="mt-8 flex items-center justify-between gap-4">
           <button type="button" className="link" onClick={onBack} data-testid="button-back"><ArrowLeft size={18} /> Back</button>
-          <button type="submit" className="btn btn-cape" disabled={!answer || tooLong || leaving} data-testid="button-next">Continue <ArrowRight size={18} /></button>
+          <button type="submit" className="btn btn-cape" disabled={!answer || tooLong || leaving} data-testid="button-next">{finishes ? 'See my cut' : 'Continue'} <ArrowRight size={18} /></button>
         </div>
       </form>
     </div>

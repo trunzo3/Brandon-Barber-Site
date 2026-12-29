@@ -51,6 +51,7 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
   const { draft, update, storageFailed } = useDraft(mode === 'client' ? 'client' : `chair-${existing?.id ?? 'walk-in'}`);
   const recommend = useRecommendStyles();
   const edit = useEditPortrait();
+  const [queued, setQueued] = useState(false);
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState('');
   const [pending, setPending] = useState<Record<number, boolean>>({});
@@ -63,6 +64,14 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [stage]);
+
+  // Only a user action queues AI work, never reloading a saved consultation.
+  useEffect(() => {
+    if (queued && stage === 'review' && draft?.photo) {
+      setQueued(false);
+      void read();
+    }
+  }, [queued, stage, draft]);
 
   if (!draft) return <div role="status" aria-label="Opening your consultation" className="breathe h-[60dvh] bg-secondary" />;
 
@@ -84,7 +93,9 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
     setReadError('');
     try {
       const report = await recommend.mutateAsync({ data: { photo: draft.photo, ...(draft.answers as Answers) } });
-      if (session.current === started) update({ report, looks: [], current: {}, activeStyle: 0, stage: 'fitting' });
+      if (session.current !== started) return;
+      update({ report, looks: [], current: {}, activeStyle: 0, stage: 'fitting' });
+      void drawPreview(0, [], report.styles[0]);
     } catch (error) {
       if (session.current === started) setReadError(errorMessage(error, 'The recommendations did not come back. Your photo and answers are still here.'));
     } finally {
@@ -92,8 +103,7 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
     }
   };
 
-  const drawPreview = async (styleIndex: number, changes: string[]) => {
-    const style: Cut | undefined = draft.report?.styles[styleIndex];
+  const drawPreview = async (styleIndex: number, changes: string[], style: Cut | undefined = draft.report?.styles[styleIndex]) => {
     if (!draft.photo || !style || pending[styleIndex]) return;
     const started = draft.session;
     attempts.current[styleIndex] = changes;
@@ -122,7 +132,11 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
       <PhotoStep
         photo={photo}
         onPhoto={(next) => update({ photo: next, ...clearResults() })}
-        onContinue={() => update({ stage: QUESTIONS.every((q) => draft.answers[q.key]) ? 'review' : 'questions' })}
+        onContinue={() => {
+          const complete = QUESTIONS.every((q) => draft.answers[q.key]);
+          setQueued(complete);
+          update({ stage: complete ? 'review' : 'questions' });
+        }}
         onFile={existing ? { path: existing.photo, name: existing.clientName } : undefined}
       />
     );
@@ -131,12 +145,23 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
     screen = (
       <QuestionStep
         key={index} index={index} photo={photo} value={draft.answers[QUESTIONS[index].key]}
-        onAnswer={(value) => update((now) => ({ ...now, answers: { ...now.answers, [QUESTIONS[index].key]: value } }))}
-        onNext={() => update((now) => {
-          const complete = QUESTIONS.every((q) => now.answers[q.key]);
-          return complete || index === QUESTIONS.length - 1 ? { ...now, stage: 'review' } : { ...now, question: index + 1 };
-        })}
-        onBack={() => update(index === 0 ? { stage: 'photo' } : { question: index - 1 })}
+        finishes={QUESTIONS.every((q, i) => i === index || draft.answers[q.key])}
+        onNext={(value) => {
+          const key = QUESTIONS[index].key;
+          if (report && draft.answers[key] === value) {
+            update({ stage: 'fitting' });
+            return;
+          }
+          const answers = { ...draft.answers, [key]: value };
+          const next = QUESTIONS.findIndex((q) => !answers[q.key]);
+          if (next === -1) {
+            setQueued(true);
+            update({ ...clearResults(), answers, stage: 'review' });
+          } else {
+            update({ answers, question: Math.min(index + 1, next) });
+          }
+        }}
+        onBack={() => update(report ? { stage: 'fitting' } : index === 0 ? { stage: 'photo' } : { question: index - 1 })}
       />
     );
   } else if (stage === 'review' || !report) {
@@ -144,7 +169,7 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
       <>
         {report && !reading ? <button type="button" className="link mb-4" onClick={() => update({ stage: 'fitting' })} data-testid="button-return-fitting">Return to my three cuts</button> : null}
         <ReviewStep
-          photo={photo} answers={draft.answers} pending={reading} error={readError} onSend={() => void read()}
+          photo={photo} answers={draft.answers} pending={queued || reading} error={readError} onSend={() => void read()}
           onEdit={(question) => update({ stage: 'questions', question })} onPhoto={() => update({ stage: 'photo' })}
         />
       </>
@@ -162,7 +187,8 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
         draft={draft} photo={photo} report={report} update={update} pending={pending} errors={errors}
         onDraw={(index, changes) => void drawPreview(index, changes)}
         onRetry={(index) => void drawPreview(index, attempts.current[index] ?? [])}
-        onChoose={() => update({ stage: 'book' })} onReview={() => update({ stage: 'review' })}
+        onChoose={() => update({ stage: 'book' })} onEdit={(question) => update({ stage: 'questions', question })}
+        onPhoto={() => update({ stage: 'photo' })}
         chooseLabel={inChair ? 'Choose this cut' : 'Bring this to the chair'}
       />
     );

@@ -31,8 +31,8 @@ export function ReviewStep({ photo, answers, pending, error, onSend, onEdit, onP
           <div aria-hidden="true" className="passing-light absolute inset-0 border-l-2 border-brass bg-linear-to-r from-cape/70 to-transparent to-40%" />
         </div>
         <div className="pb-4">
-          <h1 className="display text-[clamp(2.75rem,7vw,5.5rem)]">Studying your face and your answers.</h1>
-          <p className="mt-5 text-lg text-muted-foreground">Gemini is choosing three cuts. Keep this page open. <Elapsed /></p>
+          <h1 className="display text-[clamp(2.75rem,7vw,5.5rem)]">Preparing your preview.</h1>
+          <p className="mt-5 text-lg text-muted-foreground">Choosing three cuts for you. The first will appear automatically. <Elapsed /></p>
           <div aria-hidden="true" className="mt-10 space-y-4">
             {['w-4/5', 'w-3/5', 'w-2/3'].map((width) => <div key={width} className={`breathe h-9 bg-secondary ${width}`} />)}
           </div>
@@ -47,13 +47,13 @@ export function ReviewStep({ photo, answers, pending, error, onSend, onEdit, onP
         <button type="button" onClick={onPhoto} className="link mt-1" data-testid="button-change-photo">Change photo</button>
       </div>
       <div>
-        <h1 className="display text-[clamp(2.75rem,7vw,5.5rem)]">Have I got that right?</h1>
+        <h1 className="display text-[clamp(2.75rem,7vw,5.5rem)]">Your consultation</h1>
         <div className="mt-7"><AnswerList answers={answers} onEdit={onEdit} /></div>
         {error ? <div className="mt-6"><ErrorNote testId="status-recommend-error" onRetry={onSend}>{error}</ErrorNote></div> : null}
         <p className="mt-6 max-w-[36rem] text-[0.9375rem] text-muted-foreground" data-testid="text-gemini-disclosure">
-          Continuing sends this photo and these answers to Google Gemini, which suggests three cuts. A copy of everything stays in this browser until you delete it.
+          Continuing sends this photo and these answers to Google Gemini, which suggests three cuts and previews the first. A copy of everything stays in this browser until you delete it.
         </p>
-        <button type="button" className="btn btn-cape mt-5 w-full sm:w-auto" onClick={onSend} data-testid="button-recommend">Send and see my three cuts</button>
+        <button type="button" className="btn btn-cape mt-5 w-full sm:w-auto" onClick={onSend} data-testid="button-recommend">See my cut</button>
       </div>
     </div>
   );
