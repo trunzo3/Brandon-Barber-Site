@@ -203,6 +203,9 @@ importers:
       express:
         specifier: ^5.3.0
         version: 5.3.0
+      openai:
+        specifier: ^7.82.1
+        version: 7.82.1(google-auth-library@10.9.1)(undici@7.30.2)(ws@8.23.4)(zod@4.6.7)
       pino:
         specifier: ^9.14.0
         version: 9.14.0
@@ -573,6 +576,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.1.0(react@19.1.0)
+      react-easy-crop:
+        specifier: ^6.3.0
+        version: 6.3.0(@types/react@19.3.3)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       react-hook-form:
         specifier: ^7.55.0
         version: 7.92.0(@types/react@19.3.3)(react@19.1.0)
@@ -2850,6 +2856,9 @@ packages:
     resolution: {integrity: sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg==}
     engines: {node: '>=18'}
 
+  normalize-wheel@1.0.1:
+    resolution: {integrity: sha512-1OnlAPZ3zgrk8B91HyRj+eVv+kS5u+Z0SCsak6Xil/kmgEia50ga7zfkumayonZrImffAxPU/5WcyGhzetHNPA==}
+
   npm-run-path@6.0.0:
     resolution: {integrity: sha512-9qny7Z9DsQU8Ou39ERsPU4OZQlSTP47ShQzuKZ6PRXpYLtIFgl/DEBYEXKlvcEa+9tHVcK8CF81Y2V72qaZhWA==}
     engines: {node: '>=18'}
@@ -2872,6 +2881,33 @@ packages:
 
   once@1.4.0:
     resolution: {integrity: sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==}
+
+  openai@7.82.1:
+    resolution: {integrity: sha512-wp8iUrN4FgrT591fiB1LRBJ8DA30R3cO2CfCpBoARePYtbtVz4u3jTTqY7q5FRdC2w/ZK8fpRPDBn2ZhjfOEtA==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
+      '@smithy/hash-node': '>=4.3.0 <5'
+      '@smithy/signature-v4': '>=5.4.0 <6'
+      google-auth-library: '>=9.15.1 <12'
+      undici: ^7.30.1
+      ws: ^8.21.0
+      zod: ^4.6.6
+    peerDependenciesMeta:
+      '@aws-sdk/credential-provider-node':
+        optional: true
+      '@smithy/hash-node':
+        optional: true
+      '@smithy/signature-v4':
+        optional: true
+      google-auth-library:
+        optional: true
+      undici:
+        optional: true
+      ws:
+        optional: true
+      zod:
+        optional: true
 
   orval@8.51.0:
     resolution: {integrity: sha512-M7lPJi9CUtW9zXBWWFDdN8OucdJLUvHza9oVcp8YNiQyySev9igYT/Jq1ubreGhXFtDDOvq25GzDjR9kZJ4hiw==}
@@ -3070,6 +3106,16 @@ packages:
     resolution: {integrity: sha512-Xs1hdnE+DyKgeHJeJznQmYMIBG3TKIHJJT95Q58nHLSrElKlGQqDTR2HQ9fx5CN/Gk6Vh/kupBTDLU11/nDk/g==}
     peerDependencies:
       react: ^19.1.0
+
+  react-easy-crop@6.3.0:
+    resolution: {integrity: sha512-zMee+x6JaRPNY0c/5B1yURq9Blt9dyyfHpl3EHR8IB3BT6EcU0xCgqUYDIiGrmZrAaSpxDwrJBe9lVdcJ3XWkA==}
+    peerDependencies:
+      '@types/react': '*'
+      react: '>=16.4.0'
+      react-dom: '>=16.4.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   react-hook-form@7.92.0:
     resolution: {integrity: sha512-O5ILyY5fYHN7N13Pfxpe55KboyNFsJdM03BHpshQkClJd8raugiAUGY7VjifITrfhVxyx81ko25azXCoayhf1w==}
@@ -5528,6 +5574,8 @@ snapshots:
 
   node-releases@2.0.67: {}
 
+  normalize-wheel@1.0.1: {}
+
   npm-run-path@6.0.0:
     dependencies:
       path-key: 4.0.0
@@ -5546,6 +5594,13 @@ snapshots:
   once@1.4.0:
     dependencies:
       wrappy: 1.0.2
+
+  openai@7.82.1(google-auth-library@10.9.1)(undici@7.30.2)(ws@8.23.4)(zod@4.6.7):
+    optionalDependencies:
+      google-auth-library: 10.9.1
+      undici: 7.30.2
+      ws: 8.23.4
+      zod: 4.6.7
 
   orval@8.51.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.1.0))(prettier@3.10.1)(zod@4.6.7):
     dependencies:
@@ -5819,6 +5874,14 @@ snapshots:
     dependencies:
       react: 19.1.0
       scheduler: 0.26.0
+
+  react-easy-crop@6.3.0(@types/react@19.3.3)(react-dom@19.1.0(react@19.1.0))(react@19.1.0):
+    dependencies:
+      normalize-wheel: 1.0.1
+      react: 19.1.0
+      react-dom: 19.1.0(react@19.1.0)
+    optionalDependencies:
+      '@types/react': 19.3.3
 
   react-hook-form@7.92.0(@types/react@19.3.3)(react@19.1.0):
     dependencies:

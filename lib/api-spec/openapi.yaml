@@ -94,9 +94,12 @@ components:
         reason: {type: string, minLength: 1, maxLength: 800}
     PortraitInput:
       type: object
-      required: [photo, style]
+      required: [photo, style, texture, density]
       properties:
         photo: {type: string, maxLength: 6000000}
+        texture: {type: string, minLength: 1, maxLength: 120}
+        density: {type: string, minLength: 1, maxLength: 120}
+        provider: {type: string, enum: [gemini, openai]}
         style: { $ref: '#/components/schemas/Cut' }
         changes: {type: string, maxLength: 500}
     PortraitResult:

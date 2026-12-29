@@ -81,6 +81,12 @@ export const RecommendStylesResponse = zod.object({
 
 export const editPortraitBodyPhotoMax = 6000000;
 
+export const editPortraitBodyTextureMin = 1;
+export const editPortraitBodyTextureMax = 120;
+
+export const editPortraitBodyDensityMin = 1;
+export const editPortraitBodyDensityMax = 120;
+
 export const editPortraitBodyStyleNameMin = 1;
 export const editPortraitBodyStyleNameMax = 120;
 
@@ -99,6 +105,9 @@ export const editPortraitBodyChangesMax = 500;
 
 export const EditPortraitBody = zod.object({
   "photo": zod.string().max(editPortraitBodyPhotoMax),
+  "texture": zod.string().min(editPortraitBodyTextureMin).max(editPortraitBodyTextureMax),
+  "density": zod.string().min(editPortraitBodyDensityMin).max(editPortraitBodyDensityMax),
+  "provider": zod.enum(['gemini', 'openai']).optional(),
   "style": zod.object({
   "name": zod.string().min(editPortraitBodyStyleNameMin).max(editPortraitBodyStyleNameMax),
   "beard": zod.string().min(editPortraitBodyStyleBeardMin).max(editPortraitBodyStyleBeardMax),

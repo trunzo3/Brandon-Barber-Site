@@ -52,9 +52,9 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
   const recommend = useRecommendStyles();
   const edit = useEditPortrait();
   const [queued, setQueued] = useState(false);
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useState(0);
   const [readError, setReadError] = useState('');
-  const [pending, setPending] = useState<Record<number, boolean>>({});
+  const [pending, setPending] = useState<Record<number, number>>({});
   const [errors, setErrors] = useState<Record<number, string>>({});
   const attempts = useRef<Record<number, string[]>>({});
   const session = useRef('');
@@ -89,36 +89,37 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
   const read = async () => {
     if (!draft.photo || reading) return;
     const started = draft.session;
-    setReading(true);
+    const began = Date.now();
+    setReading(began);
     setReadError('');
     try {
       const report = await recommend.mutateAsync({ data: { photo: draft.photo, ...(draft.answers as Answers) } });
       if (session.current !== started) return;
       update({ report, looks: [], current: {}, activeStyle: 0, stage: 'fitting' });
-      void drawPreview(0, [], report.styles[0]);
+      void drawPreview(0, [], report.styles[0], began);
     } catch (error) {
       if (session.current === started) setReadError(errorMessage(error, 'The recommendations did not come back. Your photo and answers are still here.'));
     } finally {
-      setReading(false);
+      setReading(0);
     }
   };
 
-  const drawPreview = async (styleIndex: number, changes: string[], style: Cut | undefined = draft.report?.styles[styleIndex]) => {
+  const drawPreview = async (styleIndex: number, changes: string[], style: Cut | undefined = draft.report?.styles[styleIndex], began = Date.now()) => {
     if (!draft.photo || !style || pending[styleIndex]) return;
     const started = draft.session;
     attempts.current[styleIndex] = changes;
-    setPending((now) => ({ ...now, [styleIndex]: true }));
+    setPending((now) => ({ ...now, [styleIndex]: began }));
     setErrors((now) => ({ ...now, [styleIndex]: '' }));
     try {
       const joined = changes.join('; ');
-      const { image } = await edit.mutateAsync({ data: { photo: draft.photo, style, ...(joined ? { changes: joined } : {}) } });
+      const { image } = await edit.mutateAsync({ data: { photo: draft.photo, style, texture: draft.answers.texture!, density: draft.answers.density!, ...(joined ? { changes: joined } : {}) } });
       if (session.current !== started) return;
       const look: Look = { id: crypto.randomUUID(), styleIndex, image, changes };
       update((now) => ({ ...now, looks: [...now.looks, look], current: { ...now.current, [styleIndex]: look.id } }));
     } catch (error) {
       if (session.current === started) setErrors((now) => ({ ...now, [styleIndex]: errorMessage(error, 'The preview could not be drawn. Your photo and earlier versions are safe.') }));
     } finally {
-      if (session.current === started) setPending((now) => ({ ...now, [styleIndex]: false }));
+      if (session.current === started) setPending((now) => ({ ...now, [styleIndex]: 0 }));
     }
   };
 
@@ -169,7 +170,7 @@ export function ConsultFlow({ mode, existing }: { mode: 'client' | 'chair'; exis
       <>
         {report && !reading ? <button type="button" className="link mb-4" onClick={() => update({ stage: 'fitting' })} data-testid="button-return-fitting">Return to my three cuts</button> : null}
         <ReviewStep
-          photo={photo} answers={draft.answers} pending={queued || reading} error={readError} onSend={() => void read()}
+          photo={photo} answers={draft.answers} pending={reading || (queued ? Date.now() : 0)} error={readError} onSend={() => void read()}
           onEdit={(question) => update({ stage: 'questions', question })} onPhoto={() => update({ stage: 'photo' })}
         />
       </>

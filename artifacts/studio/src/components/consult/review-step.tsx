@@ -2,20 +2,19 @@ import { useEffect, useState } from 'react';
 import { AnswerList, ErrorNote } from '@/components/studio-ui';
 import type { Answers } from '@/lib/types';
 
-export function Elapsed() {
-  const [seconds, setSeconds] = useState(0);
+export function Preparing({began}:{began:number}) {
+  const [seconds, setSeconds] = useState(()=>Math.floor((Date.now()-began)/1000));
   useEffect(() => {
-    const began = Date.now();
     const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - began) / 1000)), 1000);
     return () => window.clearInterval(timer);
-  }, []);
-  return <span className="tabular-nums" aria-hidden="true">{seconds}s</span>;
+  }, [began]);
+  return <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/85 to-transparent px-1 pb-[9%] pt-[20%] text-center text-lg font-medium text-ivory drop-shadow-md sm:text-xl" data-testid="preparing">Preparing ·&nbsp;<span className="tabular-nums" aria-hidden="true">{seconds}s</span></div>;
 }
 
 interface ReviewStepProps {
   photo: string;
   answers: Partial<Answers>;
-  pending: boolean;
+  pending: number;
   error: string;
   onSend: () => void;
   onEdit: (index: number) => void;
@@ -29,10 +28,11 @@ export function ReviewStep({ photo, answers, pending, error, onSend, onEdit, onP
         <div className="relative aspect-[4/5] overflow-hidden bg-cape">
           <img src={photo} alt="" className="size-full object-cover" />
           <div aria-hidden="true" className="passing-light absolute inset-0 border-l-2 border-brass bg-linear-to-r from-cape/70 to-transparent to-40%" />
+          <Preparing began={pending} />
         </div>
         <div className="pb-4">
           <h1 className="display text-[clamp(2.75rem,7vw,5.5rem)]">Preparing your preview.</h1>
-          <p className="mt-5 text-lg text-muted-foreground">Choosing three cuts for you. The first will appear automatically. <Elapsed /></p>
+          <p className="mt-5 text-lg text-muted-foreground">Choosing three cuts for you. The first will appear automatically.</p>
           <div aria-hidden="true" className="mt-10 space-y-4">
             {['w-4/5', 'w-3/5', 'w-2/3'].map((width) => <div key={width} className={`breathe h-9 bg-secondary ${width}`} />)}
           </div>

@@ -121,6 +121,7 @@ export default function Barber() {
           <h2 className="display text-6xl">The book</h2>
           <p className="mt-3 text-muted-foreground">{formatDay(dayKey())}, Pacific time</p>
           <CapeLink href="/barber/chair" className="btn btn-cape mt-6 w-full" data-testid="link-walk-in">Start a walk-in consultation</CapeLink>
+          <Link href="/barber/compare" className="link mt-3 text-brass">Compare AI previews</Link>
 
           <div role="group" aria-label="Which appointments" className="mt-7 flex gap-6 border-b border-border">
             {tabs.map((name) => (

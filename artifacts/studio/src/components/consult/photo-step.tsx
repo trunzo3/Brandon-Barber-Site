@@ -1,3 +1,4 @@
+import {CropPhoto} from './crop-photo';
 import { SelfieCamera } from './selfie-camera';
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
@@ -15,16 +16,18 @@ interface PhotoStepProps {
 }
 
 export function PhotoStep({ photo, onPhoto, onContinue, onFile }: PhotoStepProps) {
+  const [crop,setCrop] = useState('');
   const [camera, setCamera] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const upload = useRef<HTMLInputElement>(null);
 
-  const accept = async (load: () => Promise<string>) => {
+  const accept = async (load: () => Promise<string>, adjust = false) => {
     setBusy(true);
     setProblem('');
     try {
-      onPhoto(await load());
+      const image = await load();
+      if(adjust) setCrop(image); else onPhoto(image);
       setCamera(false);
     } catch (error) {
       setProblem(errorMessage(error, 'That photo did not load. Please try another one.'));
@@ -35,7 +38,7 @@ export function PhotoStep({ photo, onPhoto, onContinue, onFile }: PhotoStepProps
   const onUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (file) void accept(() => compressPhoto(file));
+    if (file) void accept(() => compressPhoto(file), true);
   };
   return (
     <div className="grid gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-16">
@@ -46,12 +49,14 @@ export function PhotoStep({ photo, onPhoto, onContinue, onFile }: PhotoStepProps
         </p>
 
         <div className="mt-7 flex flex-wrap gap-3">
+          {crop && <CropPhoto src={crop} onClose={()=>setCrop('')} onConfirm={image=>{onPhoto(image);setCrop('');onContinue()}}/>}
+          {photo && !crop && !camera && <button className="btn btn-line" onClick={()=>setCrop(photo)}>Crop photo</button>}
           {camera && <SelfieCamera onClose={() => setCamera(false)} onConfirm={(shot) => {
             onPhoto(shot);
             setCamera(false);
             onContinue();
           }} />}
-          {!camera && photo ? <button type="button" className="btn btn-cape w-full sm:w-auto" disabled={busy} onClick={onContinue} data-testid="button-use-photo">Use this photo</button> : null}
+          {!camera && !crop && photo ? <button type="button" className="btn btn-cape w-full sm:w-auto" disabled={busy} onClick={onContinue} data-testid="button-use-photo">Use this photo</button> : null}
           <button type="button" className={`btn ${photo ? 'btn-line' : 'btn-cape'}`} disabled={busy} onClick={() => { setProblem(''); setCamera(true); }} data-testid="button-open-camera"><Camera size={19} /> {photo ? 'Retake' : 'Take a selfie'}</button>
           <button type="button" className="btn btn-line" disabled={busy} onClick={() => upload.current?.click()} data-testid="button-upload"><ImageUp size={19} /> {busy ? 'Preparing' : photo ? 'Upload another' : 'Upload a photo'}</button>
           <input ref={upload} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-label="Upload a photo" onChange={onUpload} data-testid="input-photo" />

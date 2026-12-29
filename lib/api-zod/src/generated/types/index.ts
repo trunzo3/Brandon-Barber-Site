@@ -10,5 +10,6 @@ export * from './consultation';
 export * from './cut';
 export * from './healthStatus';
 export * from './portraitInput';
+export * from './portraitInputProvider';
 export * from './portraitResult';
 export * from './styleReport';

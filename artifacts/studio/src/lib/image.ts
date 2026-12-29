@@ -8,13 +8,7 @@ function draw(
 ): string {
   if (!width || !height)
     throw new Error("That photo is empty. Please try another one.");
-  // The selfie viewfinder uses a centered 4:5 cover crop. Leave uploads uncropped.
-  const sourceWidth = width,
-    sourceHeight = height;
-  if (mirror) {
-    width = Math.min(sourceWidth, (sourceHeight * 4) / 5);
-    height = (width * 5) / 4;
-  }
+  // Keep the entire mirrored sensor frame available for repositioning.
   const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width * scale);
@@ -27,8 +21,8 @@ function draw(
   }
   context.drawImage(
     source,
-    (sourceWidth - width) / 2,
-    (sourceHeight - height) / 2,
+    0,
+    0,
     width,
     height,
     0,

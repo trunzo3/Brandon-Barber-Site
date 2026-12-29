@@ -77,9 +77,28 @@ export interface StyleReport {
   styles: Cut[];
 }
 
+export type PortraitInputProvider = typeof PortraitInputProvider[keyof typeof PortraitInputProvider];
+
+
+export const PortraitInputProvider = {
+  gemini: 'gemini',
+  openai: 'openai',
+} as const;
+
 export interface PortraitInput {
   /** @maxLength 6000000 */
   photo: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  texture: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  density: string;
+  provider?: PortraitInputProvider;
   style: Cut;
   /** @maxLength 500 */
   changes?: string;

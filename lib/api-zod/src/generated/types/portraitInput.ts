@@ -6,10 +6,22 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { Cut } from './cut';
+import type { PortraitInputProvider } from './portraitInputProvider';
 
 export interface PortraitInput {
   /** @maxLength 6000000 */
   photo: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  texture: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  density: string;
+  provider?: PortraitInputProvider;
   style: Cut;
   /** @maxLength 500 */
   changes?: string;

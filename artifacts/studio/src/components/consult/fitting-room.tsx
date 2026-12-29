@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import type { StyleReport } from '@workspace/api-client-react';
 import { ArrowRight, Bookmark } from 'lucide-react';
 import { CompareSlider } from '@/components/compare-slider';
-import { Elapsed } from '@/components/consult/review-step';
+import { Preparing } from '@/components/consult/review-step';
 import { AnswerList, ErrorNote } from '@/components/studio-ui';
 import { useFavorites } from '@/hooks/use-local-data';
 import type { UpdateDraft } from '@/hooks/use-local-data';
@@ -20,7 +20,7 @@ interface FittingRoomProps {
   photo: string;
   report: StyleReport;
   update: UpdateDraft;
-  pending: Record<number, boolean>;
+  pending: Record<number, number>;
   errors: Record<number, string>;
   onDraw: (styleIndex: number, changes: string[]) => void;
   onRetry: (styleIndex: number) => void;
@@ -80,7 +80,7 @@ export function FittingRoom({ draft, photo, report, update, pending, errors, onD
               <div role="status" className="absolute inset-0 overflow-hidden text-ivory">
                 <div className="absolute inset-0 bg-cape/60" />
                 <div aria-hidden="true" className="passing-light absolute inset-0 border-l-2 border-brass" />
-                <p className="absolute inset-x-5 bottom-5 bg-ink px-4 py-3">Drawing {style.name} on your photo. You can look at the others while you wait. <Elapsed /></p>
+                <Preparing began={pending[active]} />
               </div>
             ) : null}
           </div>

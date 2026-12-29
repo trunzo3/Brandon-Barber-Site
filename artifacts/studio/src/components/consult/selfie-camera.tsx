@@ -1,3 +1,4 @@
+import {CropPhoto} from './crop-photo';
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Timer, X } from "lucide-react";
 import { captureFrame } from "@/lib/image";
@@ -17,6 +18,7 @@ export function SelfieCamera({ onClose, onConfirm }: CameraProps) {
   const [problem, setProblem] = useState("");
 
   useLayoutEffect(() => {
+    if (shot) return;
     const modal = dialog.current!;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -25,7 +27,7 @@ export function SelfieCamera({ onClose, onConfirm }: CameraProps) {
       modal.close();
       document.body.style.overflow = overflow;
     };
-  }, []);
+  }, [shot]);
 
   useEffect(() => {
     if (shot || problem) return;
@@ -97,6 +99,7 @@ export function SelfieCamera({ onClose, onConfirm }: CameraProps) {
     return () => window.clearTimeout(tick);
   }, [seconds]);
 
+  if (shot) return <CropPhoto src={shot} onRetake={()=>setShot("")} onConfirm={onConfirm} onClose={onClose}/>;
   return (
     <dialog
       ref={dialog}
@@ -116,7 +119,7 @@ export function SelfieCamera({ onClose, onConfirm }: CameraProps) {
             <X />
           </button>
           <h2 className="font-serif text-2xl">
-            {shot ? "Your portrait" : "Selfie"}
+            Selfie
           </h2>
           <button
             type="button"
@@ -133,13 +136,7 @@ export function SelfieCamera({ onClose, onConfirm }: CameraProps) {
         </header>
         <div className="flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">
           <div className="relative aspect-[4/5] w-[min(100%,80cqh)] overflow-hidden bg-black">
-            {shot ? (
-              <img
-                src={shot}
-                className="size-full object-contain"
-                alt="Your captured selfie"
-              />
-            ) : problem ? (
+            {problem ? (
               <p
                 role="alert"
                 className="grid h-full place-content-center p-4 text-center text-sm"
@@ -177,26 +174,7 @@ export function SelfieCamera({ onClose, onConfirm }: CameraProps) {
           </div>
         </div>
         <div className="flex min-h-24 flex-col items-center justify-center gap-2 px-3 py-3 text-center">
-          {shot ? (
-            <div className="flex gap-3">
-              <button
-                type="button"
-                className="btn btn-line"
-                onClick={() => setShot("")}
-                data-testid="button-retake"
-              >
-                Retake
-              </button>
-              <button
-                type="button"
-                className="btn btn-ivory"
-                onClick={() => onConfirm(shot)}
-                data-testid="button-use-photo"
-              >
-                Use this photo
-              </button>
-            </div>
-          ) : problem ? (
+          {problem ? (
             <button
               type="button"
               className="btn btn-ivory"

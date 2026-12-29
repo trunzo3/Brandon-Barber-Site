@@ -1,3 +1,4 @@
+import Compare from "@/pages/compare";
 import { type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Route, Router as WouterRouter, Switch, useLocation } from 'wouter';
@@ -39,6 +40,7 @@ function Studio() {
           <Route path="/saved" component={Saved} />
           <Route path="/data" component={DataPage} />
           <Route path="/barber" component={Barber} />
+          <Route path="/barber/compare" component={Compare} />
           <Route path="/barber/book/:id" component={Barber} />
           <Route path="/barber/chair" component={ChairPage} />
           <Route path="/barber/chair/:id" component={ChairPage} />
